@@ -98,3 +98,7 @@ Expose it over HTTPS only. Sign-ins last 30 days from your last visit, and chang
 After 10 wrong passwords in a minute, new sign-ins pause until the minute is up. People already signed in aren't affected.
 nextport only sends read requests to Docker, but access to the Docker socket is powerful (`:ro` doesn't limit it).
 `pid: host`, `SYS_PTRACE`, `DAC_READ_SEARCH` and the AppArmor exception are there to read the names of programs outside Docker.
+
+## License
+
+Copyright © 2026 Michael Strasser. All rights reserved. The source code is published for viewing only: it may not be used, copied, modified, hosted or redistributed without written permission. See [LICENSE](LICENSE).
