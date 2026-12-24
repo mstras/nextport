@@ -9,6 +9,26 @@ One static binary, no database, no background polling. It scans when you open th
 
 ![The nextport dashboard on a desktop and a phone, suggesting port 8005](docs/overview.png)
 
+## Screenshots
+
+These use sample data.
+
+### Web
+
+| Light | Dark |
+|---|---|
+| ![Dashboard in light mode](docs/web-light.png) | ![Dashboard in dark mode](docs/web-dark.png) |
+
+| Find a port, app or stack | Get several ports in a row |
+|---|---|
+| ![Searching for the reading stack](docs/web-search.png) | ![Three free ports in a row, 8007 to 8009](docs/web-row.png) |
+
+![Sign-in page in a desktop browser](docs/web-signin.png)
+
+### Phone
+
+![The sign-in page in light and dark, and the dashboard, on a phone](docs/phone.png)
+
 ## Run
 
 ```sh
@@ -39,8 +59,6 @@ Browsers only install apps from HTTPS addresses, so open nextport through your t
 - Android and desktop Chrome or Edge: Install in the browser menu
 
 If you change `ICON` later, remove the app and install it again to update its icon.
-
-![The sign-in page in light and dark, and the dashboard, on a phone](docs/phone.png)
 
 ## Icons
 
