@@ -1,7 +1,6 @@
 services:
   nextport:
-    build: .
-    image: nextport:latest
+    image: ghcr.io/mstras/nextport:latest
     container_name: nextport
     restart: unless-stopped
     ports:

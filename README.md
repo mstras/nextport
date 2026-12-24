@@ -31,12 +31,16 @@ These use sample data.
 
 ## Run
 
+You only need `docker-compose.yml` and a `.env` file next to it:
+
 ```sh
-cp .env.example .env    # then set the password in it
-docker compose up -d --build
+echo "NEXTPORT_PASSWORD='your password'" > .env    # 12 characters or more
+docker compose up -d
 ```
 
 Then open `http://<server>:7070`. If 7070 is taken, change the left side of `7070:7070`.
+
+To build it yourself, clone this repo and run `docker build -t ghcr.io/mstras/nextport:latest .` first.
 
 ## Settings
 
