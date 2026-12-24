@@ -7,6 +7,8 @@ Shows which ports this machine is using, which app has each one, and which port 
 
 One static binary, no database, no background polling. It scans when you open the page or call the API, and sleeps otherwise.
 
+![The nextport dashboard on a desktop and a phone, suggesting port 8005](docs/overview.png)
+
 ## Run
 
 ```sh
@@ -37,6 +39,14 @@ Browsers only install apps from HTTPS addresses, so open nextport through your t
 - Android and desktop Chrome or Edge: Install in the browser menu
 
 If you change `ICON` later, remove the app and install it again to update its icon.
+
+![The sign-in page in light and dark, and the dashboard, on a phone](docs/phone.png)
+
+## Icons
+
+Set `ICON` to the name under the one you like.
+
+![The six icons: nextport, hermit, jack, tug, beacon and vintage](docs/icons.png)
 
 ## From a script
 
