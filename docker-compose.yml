@@ -1,0 +1,28 @@
+services:
+  nextport:
+    build: .
+    image: nextport:latest
+    container_name: nextport
+    restart: unless-stopped
+    ports:
+      - "7070:7070"
+    environment:
+      PASSWORD: "${NEXTPORT_PASSWORD:?Set NEXTPORT_PASSWORD in .env}"   # 12 characters or more
+      TOKEN: "${NEXTPORT_TOKEN:-}"   # optional, lets scripts use the API
+      ICON: "nextport"     # nextport, hermit, jack, tug, beacon or vintage
+      LINK_HOST: "192.168.50.229"   # port links open this address
+      RANGE: "8000-9999"   # where suggestions come from
+      RESERVED: ""         # never suggest these, e.g. "8123,9000-9010"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    # The next three let it see ports used outside Docker and by
+    # host-network containers, and name the program behind each one.
+    pid: host
+    cap_add: [SYS_PTRACE, DAC_READ_SEARCH]
+    security_opt: ["apparmor:unconfined", "no-new-privileges:true"]
+    cap_drop: [ALL]
+    read_only: true
+    mem_limit: 32m
+    cpus: 0.5
+    logging:
+      options: { max-size: "1m", max-file: "1" }
