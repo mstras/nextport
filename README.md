@@ -23,7 +23,9 @@ These use sample data.
 |---|---|
 | ![Searching for the reading stack](docs/web-search.png) | ![Three free ports in a row, 8007 to 8009](docs/web-row.png) |
 
-![Sign-in page in a desktop browser](docs/web-signin.png)
+| Expand an app to see each port | Sign in |
+|---|---|
+| ![AdGuard and Jellyfin expanded to show each port](docs/web-expanded.png) | ![Sign-in page in a desktop browser](docs/web-signin.png) |
 
 ### Phone
 

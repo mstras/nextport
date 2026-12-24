@@ -52,19 +52,38 @@ input{background:var(--sheet);border:1px solid var(--line);border-radius:3px;pad
 .find{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:10px}
 .find input[type=search]{flex:1 1 260px;max-width:420px}
 #sum{color:var(--soft)}
-.find button{margin-left:auto}
+.find #all{margin-left:auto}
 .wrap{background:var(--sheet);border-radius:4px;overflow-x:auto}
-table{border-collapse:collapse;width:100%}
-th,td{text-align:left;padding:8px 14px;border-bottom:1px solid var(--line);vertical-align:top}
-tr:last-child td{border-bottom:0}
-th{font-weight:600;color:var(--soft);font-size:13px}
-td:first-child{font-size:19px;font-weight:700;line-height:1.15;white-space:nowrap}
-td:first-child small{font-size:13px;font-weight:400;color:var(--soft)}
+table{border-collapse:collapse;width:100%;table-layout:fixed}
+th,td{text-align:left;padding:12px 14px;vertical-align:top;overflow-wrap:anywhere}
+th{padding:8px 14px;font-weight:600;color:var(--soft);font-size:13px}
+tbody tr{border-top:1px solid var(--line)}
+.c1{width:38%}.c2{width:24%}.c3{width:13%}.c4{width:11%}
+th button{border:0;padding:0;font-weight:600}
+th [aria-pressed=true]{color:var(--ink);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+.app{display:flex;gap:10px}
+.name{font-size:19px;font-weight:700;line-height:1.25}
+button.name{border:0;padding:0;text-align:left}
+.app>i{flex:none;width:9px;height:9px;margin:7px 3px 0 0;border:solid var(--soft);border-width:0 2.5px 2.5px 0;transform:rotate(-45deg);transition:transform .12s}
+.app>i.no{visibility:hidden}
+.open .app>i{transform:rotate(45deg)}
+.many{cursor:pointer}
+.many:hover,.open{background:light-dark(#edf2f5,#263742)}
+.num{font-size:19px;font-weight:700;line-height:1.25}
+small{font-size:13px;font-weight:400;color:var(--soft)}
+tr.item{border-top:0;background:light-dark(#edf2f5,#263742)}
+.item td{padding-top:4px;padding-bottom:6px}
+.item td:first-child{padding-left:36px;color:var(--soft)}
+.item td.bad{color:var(--bad)}
+.item .num{font-size:16px}
+.item:has(+tr:not(.item)) td,.item:last-child td{padding-bottom:14px}
+.m{display:none}
 a{color:var(--link)}
 .sub{color:var(--soft);font-size:13px;overflow-wrap:anywhere}
 .bad{color:var(--bad);font-size:13px}
-.off td{color:var(--soft)}
-@media(max-width:760px){#jacks{grid-template-columns:repeat(8,1fr)}#next{font-size:72px}.w{display:none}th,td{padding:8px 10px}main{padding:max(14px,env(safe-area-inset-top)) 12px 40px}}
+.off td,.off .name{color:var(--soft)}
+@media(prefers-reduced-motion:reduce){.app>i{transition:none}}
+@media(max-width:760px){#jacks{grid-template-columns:repeat(8,1fr)}#next{font-size:72px}.w{display:none}.m{display:block}.c1{width:58%}.c2{width:42%}th,td{padding:10px}.item td:first-child{padding-left:32px}main{padding:max(14px,env(safe-area-inset-top)) 12px 40px}}
 </style>
 </head>
 <body><main>
@@ -88,9 +107,10 @@ a{color:var(--link)}
   <input id="q" type="search" placeholder="Find a port, app or stack" aria-label="Find a port, app or stack">
   <span id="sum"></span>
   <label id="tmpl" hidden><input id="tmp" type="checkbox"> <span></span></label>
+  <button id="all">Expand all</button>
   <button id="scan">Scan again</button>
 </div>
-<div class="wrap"><table><thead><tr><th>Port</th><th>App</th><th class="w">Stack</th><th class="w">Inside container</th><th>Reachable from</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="wrap"><table><thead><tr><th class="c1"><button id="byapp">App</button></th><th class="c2"><button id="byport">Ports</button></th><th class="w c3">Stack</th><th class="w c4">In container</th><th class="w">Reachable from</th></tr></thead><tbody id="rows"></tbody></table></div>
 </main>
 <script>
 const $=i=>document.getElementById(i);let d={ports:[],reserved:[]},pick=0,start=0,busy=new Map;
@@ -122,30 +142,65 @@ function panel(){
     if(pick&&p>=pick&&p<pick+n())b.classList.add('n');
     $('jacks').append(b)}
   $('prev').disabled=start<=1;$('more').disabled=end>=65535}
+const open=new Set;let sort='app',shown=[];
+const key=p=>p.kind=='stopped'?'s '+p.app:'r '+p.app;
+const reach=p=>p.addrs.every(x=>x.startsWith('127.')||x=='::1')?'This machine only':p.addrs.includes('0.0.0.0')?'Anywhere':p.addrs.join(', ');
+const one=(l,f)=>{const v=[...new Set(l.map(f))];return v.length==1?v[0]:null};
+// ghcr.io/owner/app:latest@sha256:… reads as owner/app
+const image=i=>/^(sha256:)?[0-9a-f]{12,}$/.test(i)?'Image '+i.replace('sha256:','').slice(0,12):i.replace(/@sha256:.*/,'').replace(/^[^/]*[.:][^/]*\//,'').replace(/:latest$/,'');
+function runs(l){ // [8000,8001,8002,8096] becomes 8000–8002, 8096
+  const o=[];for(const p of [...new Set(l)].sort((a,b)=>a-b)){const r=o[o.length-1];r&&r[1]==p-1?r[1]=p:o.push([p,p])}
+  return o.map(([a,b])=>a==b?''+a:b==a+1?a+', '+b:a+'–'+b).join(', ')}
+function portCell(p,cls){const c=el('span',null,'num'+(cls||''));
+  if(p.proto=='tcp'&&p.kind!='stopped'&&host()){const l=el('a',p.port);l.href='http://'+host()+':'+p.port;l.target='_blank';l.rel='noreferrer';c.append(l)}else c.append(p.port);
+  const t=el('td');t.append(c,' ',el('small',p.proto));return t}
+function about(g){const p=g[0];
+  return p.kind=='stopped'?(p.state=='restarting'?'Restarting':'Not running, holds '+(g.length>1?'these ports':'this port')):p.kind=='container'?image(p.image||''):p.kind=='process'?'Runs outside Docker':'Often the system itself, such as WireGuard or NFS'}
+const local=x=>x=='Anywhere'?'':x;
 function rows(){
-  const q=$('q').value.trim().toLowerCase(),num=/^\d+$/.test(q),out=[];
+  const q=$('q').value.trim().toLowerCase(),num=/^\d+$/.test(q),out=[],groups=new Map;
   const temps=d.ports.filter(p=>p.temporary).length;$('tmpl').hidden=!temps;
   $('tmpl').lastElementChild.textContent='Show '+temps+' temporary UDP';
   let list=d.ports.filter(p=>$('tmp').checked||q||!p.temporary);
   if(q)list=list.filter(p=>num?String(p.port).startsWith(q)||String(p.inner||'')==q:[p.app,p.stack,p.image,...(p.shared||[])].join(' ').toLowerCase().includes(q));
-  for(const p of list){
-    const tr=el('tr',null,p.kind=='stopped'?'off':''),a=el('td'),b=el('td');
-    if(p.proto=='tcp'&&p.kind!='stopped'&&host()){const l=el('a',p.port);l.href='http://'+host()+':'+p.port;l.target='_blank';l.rel='noreferrer';a.append(l)}else a.append(p.port);
-    a.append(' ',el('small',p.proto));
-    b.append(name(p));
-    const s=p.kind=='stopped'?(p.state=='restarting'?'Restarting':'Not running, holds this port')+'. '+(p.image||''):p.kind=='container'?p.image:p.kind=='process'?'Runs outside Docker':'Often the system itself, such as WireGuard or NFS';
-    b.append(el('div',s,'sub'));
-    if(p.shared)b.append(el('div','Also carries '+p.shared.join(', '),'sub'));
-    if(p.conflict)b.append(el('div',"Can't start: "+p.conflict+' has this port','bad'));
-    const loc=p.addrs.every(x=>x.startsWith('127.')||x=='::1');
-    tr.append(a,b,el('td',p.stack||'','w'),el('td',p.hostNet?'Host network':p.inner||'','w'),
-      el('td',loc?'This machine only':p.addrs.includes('0.0.0.0')?'Anywhere':p.addrs.join(', ')));
-    out.push(tr)}
-  if(!out.length){const tr=el('tr'),td=el('td');td.colSpan=5;td.style.fontSize='15px';td.style.fontWeight='400';
+  for(const p of list)groups.set(key(p),[...(groups.get(key(p))||[]),p]);
+  const gs=[...groups.values()];
+  if(sort=='app')gs.sort((a,b)=>!a[0].app-!b[0].app||a[0].app.localeCompare(b[0].app,undefined,{numeric:true,sensitivity:'base'}));
+  shown=gs.filter(g=>g.length>1).map(g=>key(g[0]));
+  for(const g of gs){
+    const p=g[0],many=g.length>1,k=key(p),on=many&&(open.has(k)||num),off=p.kind=='stopped'?' off':'';
+    const tr=el('tr',null,(many?'many':'')+(on?' open':'')+off),a=el('td'),w=el('div',null,'app'),t=el('div'),n=el(many?'button':'div',name(p),'name');
+    w.append(el('i',null,many?'':'no'),t);t.append(n,el('div',about(g),'sub'));t.lastChild.title=p.image||'';a.append(w);
+    if(p.shared)t.append(el('div','Also carries '+p.shared.join(', '),'sub'));
+    if(p.stack)t.append(el('div',p.stack+' stack','sub m'));
+    const bad=g.filter(x=>x.conflict);
+    if(bad.length)t.append(el('div',"Can't start: "+[...new Set(bad.map(x=>x.conflict))].join(', ')+' has port '+runs(bad.map(x=>x.port)),'bad'));
+    const r=one(g,reach)||'Varies';let b;
+    if(many){b=el('td');const T=g.filter(x=>x.proto=='tcp').map(x=>x.port),U=g.filter(x=>x.proto!='tcp').map(x=>x.port),same=T.length&&runs(T)==runs(U);
+      if(T.length){const l=el('div');l.append(el('span',runs(T),'num'),' ',el('small',same?'tcp and udp':'tcp'));b.append(l)}
+      if(U.length&&!same){const l=el('div');l.append(el('span',runs(U),'num'),' ',el('small','udp'));b.append(l)}
+      n.setAttribute('aria-expanded',on);
+      tr.onclick=e=>{if(getSelection().toString())return;const f=e.target==n;on?open.delete(k):open.add(k);if(num)$('q').value='';rows();
+        if(f)[...document.querySelectorAll('button.name')].find(x=>x.dataset.k==k)?.focus()};n.dataset.k=k}
+    else b=portCell(p);
+    if(local(r))b.append(el('div',r=='Varies'?'Reach varies':r,'sub m'));
+    const net=one(g,x=>x.hostNet?'Host network':x.inner||'');
+    tr.append(a,b,el('td',p.stack||'','w'),el('td',many&&!p.hostNet?(on?'':g.length+' ports'):net||'','w'),el('td',on&&r=='Varies'?'':r,'w'));
+    out.push(tr);
+    if(on)for(const x of g){const i=el('tr',null,'item'+off),c=portCell(x),y=reach(x);if(local(y))c.append(el('div',y,'sub m'));
+      const f=el('td',x.conflict?'Taken by '+x.conflict:'',x.conflict?'bad':'');
+      if(x.inner&&!x.hostNet)c.append(el('div','Port '+x.inner+' in container','sub m'));
+      i.append(f,c,el('td','','w'),el('td',x.hostNet?'':x.inner||'','w'),el('td',y,'w'));out.push(i)}}
+  if(!out.length){const tr=el('tr'),td=el('td');td.colSpan=5;
     const p=+q,ok=num&&p>0&&p<65536;
     td.textContent=!q?'No ports in use.':ok&&!busy.has(p)?(d.reserved.includes(p)?p+' is reserved in settings.':d.partial?'Nothing found on '+p+', but the scan is incomplete.':p+' is free.'):'Nothing matches “'+q+'”.';tr.append(td);out.push(tr)}
   $('rows').replaceChildren(...out);
-  $('sum').textContent=new Set(d.ports.filter(p=>p.kind!='stopped'&&!p.temporary).map(p=>p.port)).size+' ports in use'}
+  const live=d.ports.filter(p=>p.kind!='stopped'&&!p.temporary),c=(n,w)=>n+' '+w+(n==1?'':'s');
+  $('sum').textContent=c(new Set(live.map(p=>p.port)).size,'port')+' in use by '+c(new Set(live.map(p=>p.app)).size,'app');
+  $('all').hidden=!shown.length||num;$('all').textContent=shown.every(k=>open.has(k))?'Collapse all':'Expand all';
+  $('byapp').setAttribute('aria-pressed',sort=='app');$('byport').setAttribute('aria-pressed',sort=='port')}
+$('all').onclick=()=>{const shut=shown.every(k=>open.has(k));shown.forEach(k=>shut?open.delete(k):open.add(k));rows()};
+$('byapp').onclick=()=>{sort='app';rows()};$('byport').onclick=()=>{sort='port';rows()};
 async function load(fresh){
   $('scan').disabled=true;$('warn').replaceChildren();
   try{const r=await get('api/ports'+(fresh?'?fresh':''));if(!r.ok)throw Error();d=await r.json();busy=new Map;
